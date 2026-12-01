@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cold Storage 5 Ton + PLTS 30 kWp / 120 kWh - Kelompok Cisolok</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f5f2;color:#1f2933;line-height:1.6}
+header{padding:20px 24px 8px;max-width:1200px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 2px}
+header p{margin:0;color:#5c6670;font-size:14px}
+main{max-width:1200px;margin:0 auto;padding:8px 24px 32px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button{font:inherit;font-size:14px;padding:6px 14px;border:1px solid #b8bfc6;background:#fff;border-radius:8px;cursor:pointer;color:#1f2933}
+button:hover{background:#eef1f4}
+button.on{border-color:#2a6fdb;background:#e8f0fd;color:#143f85}
+#stage{position:relative;height:68vh;min-height:380px;border-radius:12px;background:#e3e7e1;overflow:hidden;touch-action:none;cursor:grab;border:1px solid #cfd5cc}
+#c3{display:block;width:100%;height:100%}
+.lb{position:absolute;left:0;top:0;font-size:12px;padding:2px 8px;background:#fff;border:1px solid #9aa4ad;border-radius:6px;white-space:nowrap;pointer-events:none}
+#status{font-size:14px;color:#44505a;margin:10px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.card{background:#fff;border:1px solid #dde1e5;border-radius:10px;padding:14px 16px}
+.card small{display:block;color:#5c6670;font-size:13px}
+.card b{font-size:24px;font-weight:600}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #dde1e5;border-radius:10px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e8ebee;vertical-align:top}
+th{background:#eef1f4;font-weight:600;width:28%}
+h2{font-size:17px;margin:24px 0 8px}
+footer{font-size:12px;color:#7a858f;margin-top:20px}
+#err{display:none;background:#fdecec;border:1px solid #e5a3a3;color:#7a1f1f;padding:10px 14px;border-radius:8px;margin:12px 0;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>Cold Storage 5 Ton + PLTS 30 kWp / Baterai 120 kWh</h1>
+<p>Model 3D interaktif - Kelompok Cisolok. Drag untuk memutar, scroll untuk zoom.</p>
+</header>
+<main>
+<div id="err">Library three.js gagal dimuat. Pastikan perangkat terhubung ke internet lalu muat ulang halaman ini.</div>
+<div class="bar">
+<button id="bDay" class="on">Siang</button>
+<button id="bNight">Malam</button>
+<button id="bCut">Tampak dalam</button>
+<button id="bRot" class="on">Putar otomatis</button>
+<button id="bReset">Reset kamera</button>
+</div>
+<div id="stage"><canvas id="c3"></canvas><div id="lbls"></div></div>
+<p id="status"></p>
+
+<div class="grid">
+<div class="card"><small>Produksi PV</small><b>98 kWh/hari</b></div>
+<div class="card"><small>Beban cold storage</small><b>50 kWh/hari</b></div>
+<div class="card"><small>Otonomi baterai</small><b>&plusmn; 2 hari</b></div>
+<div class="card"><small>Kapasitas PLTS</small><b>30 kWp</b></div>
+</div>
+
+<h2>Spesifikasi ringkas</h2>
+<table>
+<tr><th>Ruang cold storage</th><td>&plusmn;4 &times; 3 &times; 2,8 m, kapasitas 5 ton, suhu -20 &deg;C. Panel PU sandwich 100-120 mm, pintu freezer dengan heater frame.</td></tr>
+<tr><th>Sistem refrigerasi</th><td>Kondensing unit semi-hermetik &plusmn;5 HP, 2 evaporator, defrost terjadwal, panel kontrol suhu digital, alarm, dan data logger.</td></tr>
+<tr><th>Modul surya</th><td>48 &times; 625 Wp = 30 kWp, 4 baris &times; 12 modul, kemiringan &plusmn;10-12&deg;, luas &plusmn;130 m&sup2;.</td></tr>
+<tr><th>Inverter</th><td>Hybrid 3 fasa 20 kW (DC/AC &asymp; 1,5).</td></tr>
+<tr><th>Baterai</th><td>LFP 120 kWh (&plusmn;108 kWh usable pada DoD 90%) dengan BMS.</td></tr>
+<tr><th>Cadangan</th><td>Genset 15-20 kVA melalui ATS, menyala jika SOC baterai di bawah 20%.</td></tr>
+<tr><th>Proteksi</th><td>MCB/MCCB DC dan AC, SPD, grounding, penangkal petir, monitoring online.</td></tr>
+</table>
+
+<footer>Posisi dan dimensi pada model 3D hanya ilustrasi konsep, belum berdasarkan survei lokasi. Perhitungan beban dan biaya bersifat perkiraan dan perlu dikonfirmasi dengan vendor dan perhitungan teknis rinci.</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+if(typeof THREE==='undefined'){document.getElementById('err').style.display='block';return;}
+var stage=document.getElementById('stage'),cv=document.getElementById('c3'),lb=document.getElementById('lbls');
+var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(40,1,0.1,200);
+scene.add(new THREE.AmbientLight(0xffffff,0.75));
+var sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(12,24,14);scene.add(sun);
+function L(c){return new THREE.MeshLambertMaterial({color:c});}
+function box(w,h,d,c,x,y,z,p){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),L(c));m.position.set(x,y,z);(p||scene).add(m);return m;}
+function edges(m,c){var e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:c||0x44505c}));m.add(e);return e;}
+var ground=new THREE.Mesh(new THREE.PlaneGeometry(44,44),L(0x8b9186));ground.rotation.x=-Math.PI/2;ground.position.set(2,0,-1.5);scene.add(ground);
+var grid=new THREE.GridHelper(44,44,0x727869,0x7e8475);grid.position.set(2,0.01,-1.5);scene.add(grid);
+
+var room=new THREE.Group();room.position.set(-8,0,3);scene.add(room);
+var wall=new THREE.Mesh(new THREE.BoxGeometry(4.4,2.9,3.4),new THREE.MeshLambertMaterial({color:0xe6eef5,transparent:true,opacity:1}));
+wall.position.y=1.45;room.add(wall);edges(wall,0x5d6e7e);
+var roof=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.12,3.6),new THREE.MeshLambertMaterial({color:0xc3d0dc,transparent:true,opacity:1}));
+roof.position.y=2.96;room.add(roof);
+var wallMats=[wall.material,roof.material];
+box(1.0,2.1,0.07,0x4a6fa5,0,1.05,1.73,room);
+box(0.08,0.3,0.1,0xdddddd,0.35,1.05,1.8,room);
+var pc=[[-1.4,-0.2],[-0.2,-0.2],[1.0,-0.2],[-1.4,1.0],[-0.2,1.0],[1.0,1.0]];
+pc.forEach(function(p){box(1.0,0.14,0.9,0x8a6a45,p[0],0.1,p[1],room);box(0.9,1.1,0.8,0xd9a066,p[0],0.72,p[1],room);box(0.9,0.5,0.8,0xe0b27c,p[0],1.55,p[1],room);});
+var fans=[];
+[-1.1,1.1].forEach(function(x){
+box(1.4,0.4,0.6,0x9fb7cc,x,2.5,-1.3,room);
+var g=new THREE.Group();g.position.set(x,2.25,-1.3);room.add(g);
+box(0.7,0.02,0.1,0x334155,0,0,0,g);box(0.1,0.02,0.7,0x334155,0,0,0,g);fans.push(g);
+});
+
+var cu=new THREE.Group();cu.position.set(-8,0,6.2);scene.add(cu);
+box(1.8,1.1,0.9,0x8d9aa5,0,0.55,0,cu);
+var fg=new THREE.Group();fg.position.set(0,1.14,0);cu.add(fg);
+var disc=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.38,0.04,24),L(0x1f2933));fg.add(disc);
+box(0.62,0.03,0.12,0xb8c4cf,0,0.04,0,fg);box(0.12,0.03,0.62,0xb8c4cf,0,0.04,0,fg);fans.push(fg);
+
+var bat=box(6.0,2.6,2.4,0x2f7d6a,-8,1.3,-4);edges(bat,0x174238);
+[-2,0,2].forEach(function(dx){box(1.7,2.2,0.05,0x24665a,-8+dx,1.3,-2.78);});
+box(0.9,0.3,0.9,0x9aa7b2,-9.6,2.75,-4);box(0.9,0.3,0.9,0x9aa7b2,-6.4,2.75,-4);
+
+box(1.2,1.8,0.5,0x3a5f9e,-2,0.9,-1.5);box(0.6,0.35,0.03,0xcfe3ff,-2,1.3,-1.23);
+box(0.9,1.6,0.4,0xc9892b,-4.6,0.8,1.5);
+box(2.0,1.2,0.9,0xb34a43,-3,0.6,-6);var ex=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.6,10),L(0x333333));ex.position.set(-2.3,1.5,-6);scene.add(ex);
+
+var tilt=0.2;
+for(var r=0;r<4;r++){
+var rz=[-9,-5.8,-2.6,0.6][r];
+var rg=new THREE.Group();rg.position.set(7.5,0.9,rz);rg.rotation.x=tilt;scene.add(rg);
+for(var i=0;i<12;i++){var pm=box(1.1,0.04,2.3,0x1d3557,(i-5.5)*1.16,0,0,rg);edges(pm,0x9fb4d0);}
+for(var k=-3;k<=3;k++){
+box(0.06,1.13,0.06,0x9aa0a6,7.5+k*2.3,0.565,rz-1.08,scene);
+box(0.06,0.67,0.06,0x9aa0a6,7.5+k*2.3,0.335,rz+1.08,scene);
+}
+}
+
+function route(pts,col,rad){
+var c=new THREE.CatmullRomCurve3(pts.map(function(p){return new THREE.Vector3(p[0],p[1],p[2]);}),false,'catmullrom',0.05);
+var m=new THREE.Mesh(new THREE.TubeGeometry(c,24,rad||0.06,6,false),L(col));scene.add(m);return c;
+}
+var rts=[];
+var mode='day';
+function addR(pts,col,pcol,dirFn){
+var c=route(pts,col);var ps=[];
+for(var i=0;i<4;i++){var s=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,10),new THREE.MeshBasicMaterial({color:pcol}));scene.add(s);ps.push(s);}
+rts.push({c:c,ps:ps,dir:dirFn});
+}
+addR([[1,0.1,-2],[-0.2,0.1,-2],[-1.4,0.1,-1.7]],0x9a6a12,0xffc233,function(){return mode==='day'?1:0;});
+addR([[-2.2,0.1,-1.7],[-4.0,0.1,-2.4],[-5.0,0.1,-3.6]],0x2d7a3a,0x4ade80,function(){return mode==='day'?1:-1;});
+addR([[-2.2,0.1,-1.2],[-3.4,0.1,0.2],[-4.3,0.1,1.4]],0x2a5db0,0x7db4ff,function(){return 1;});
+addR([[-4.8,0.1,2.2],[-5.8,0.1,2.8]],0x2a5db0,0x7db4ff,function(){return 1;});
+addR([[-4.4,0.1,2.5],[-4.4,0.1,6.2],[-7,0.1,6.2]],0x2a5db0,0x7db4ff,function(){return 1;});
+route([[-3.2,0.1,-5.4],[-2.6,0.1,-3],[-2.0,0.1,-1.8]],0x777777,0.04);
+route([[-7.3,0.5,5.7],[-7.3,0.5,4.75]],0xc77c4b,0.07);route([[-7.0,0.5,5.7],[-7.0,0.5,4.75]],0xe8d5c4,0.05);
+
+var labels=[
+['PLTS 30 kWp (48 modul)',7.5,2.4,-5.8],['Inverter hybrid 20 kW',-2,2.3,-1.5],['Baterai LFP 120 kWh',-8,3.4,-4],
+['Panel distribusi',-4.6,2.0,1.5],['Cold storage 5 ton, -20 \u00b0C',-8,3.6,3],['Kondensing unit 5 HP',-8,1.9,6.2],['Genset (opsional)',-3,1.9,-6]
+].map(function(a){
+var d=document.createElement('div');d.className='lb';d.textContent=a[0];
+lb.appendChild(d);return {el:d,p:new THREE.Vector3(a[1],a[2],a[3])};
+});
+
+var target=new THREE.Vector3(2,1,-1.5),def={t:0.7,p:1.05,r:36},th=def.t,ph=def.p,rad=def.r,auto=true,cut=false;
+function cam(){camera.position.set(target.x+rad*Math.sin(ph)*Math.sin(th),target.y+rad*Math.cos(ph),target.z+rad*Math.sin(ph)*Math.cos(th));camera.lookAt(target);}
+function size(){var w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+if(window.ResizeObserver){new ResizeObserver(size).observe(stage);}else{window.addEventListener('resize',size);}
+size();
+
+var drag=false,lx=0,ly=0;
+stage.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;ly=e.clientY;auto=false;sync();stage.style.cursor='grabbing';try{stage.setPointerCapture(e.pointerId);}catch(x){}});
+stage.addEventListener('pointermove',function(e){if(!drag)return;th-=(e.clientX-lx)*0.008;ph=Math.max(0.25,Math.min(1.5,ph-(e.clientY-ly)*0.006));lx=e.clientX;ly=e.clientY;});
+function up(){drag=false;stage.style.cursor='grab';}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',function(e){e.preventDefault();rad=Math.max(14,Math.min(60,rad+e.deltaY*0.03));},{passive:false});
+
+var st=document.getElementById('status');
+function sync(){
+document.getElementById('bDay').className=mode==='day'?'on':'';
+document.getElementById('bNight').className=mode==='night'?'on':'';
+document.getElementById('bCut').className=cut?'on':'';
+document.getElementById('bRot').className=auto?'on':'';
+st.textContent=mode==='day'?'Siang: PV (\u00b198 kWh/hari) menyuplai beban dan mengisi baterai. Genset siaga.':'Malam: baterai 120 kWh menyuplai kompresor dan kontrol. Genset hanya menyala jika SOC di bawah 20%.';
+}
+document.getElementById('bDay').onclick=function(){mode='day';sync();};
+document.getElementById('bNight').onclick=function(){mode='night';sync();};
+document.getElementById('bCut').onclick=function(){cut=!cut;wallMats.forEach(function(m){m.opacity=cut?0.18:1;m.depthWrite=!cut;m.needsUpdate=true;});sync();};
+document.getElementById('bRot').onclick=function(){auto=!auto;sync();};
+document.getElementById('bReset').onclick=function(){th=def.t;ph=def.p;rad=def.r;sync();};
+sync();
+
+var clock=new THREE.Clock();
+function loop(){
+var t=clock.getElapsedTime();
+if(auto&&!drag)th+=0.0025;
+cam();
+fans.forEach(function(f){f.rotation.y+=0.3;});
+rts.forEach(function(r){var d=r.dir();r.ps.forEach(function(s,i){
+if(d===0){s.visible=false;return;}
+s.visible=true;var u=(t*0.25+i/4)%1;if(d<0)u=1-u;s.position.copy(r.c.getPointAt(u));
+});});
+renderer.render(scene,camera);
+var w=stage.clientWidth,h=stage.clientHeight;
+labels.forEach(function(l){var v=l.p.clone().project(camera);
+if(v.z>1){l.el.style.display='none';return;}
+l.el.style.display='block';
+l.el.style.transform='translate(-50%,-100%) translate('+Math.round((v.x*0.5+0.5)*w)+'px,'+Math.round((-v.y*0.5+0.5)*h)+'px)';});
+requestAnimationFrame(loop);
+}
+loop();
+})();
+</script>
+</body>
+</html>
